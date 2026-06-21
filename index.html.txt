@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyBuddy Quiz</title>
+  <style>
+    :root{--bg:#f5f7fb;--card:#ffffff;--text:#1f2937;--muted:#6b7280;--primary:#2563eb;--primary2:#1d4ed8;--good:#16a34a;--bad:#dc2626;--border:#e5e7eb;--shadow:0 10px 30px rgba(15,23,42,.08)}
+    *{box-sizing:border-box} body{margin:0;font-family:Arial,Helvetica,sans-serif;background:linear-gradient(180deg,#eef4ff,var(--bg));color:var(--text)}
+    .wrap{max-width:900px;margin:0 auto;padding:24px} .hero,.card{background:var(--card);border:1px solid var(--border);border-radius:20px;box-shadow:var(--shadow)}
+    .hero{padding:28px;margin-bottom:20px} h1{margin:0 0 8px;font-size:clamp(28px,4vw,42px)} p{line-height:1.6;color:var(--muted)}
+    .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.pill{background:#eff6ff;color:#1d4ed8;border:1px solid #dbeafe;padding:8px 12px;border-radius:999px;font-size:14px;font-weight:700}
+    .card{padding:24px;margin-bottom:16px}.qnum{font-size:14px;font-weight:700;color:var(--primary);margin-bottom:8px}.question{font-size:20px;font-weight:700;margin-bottom:18px}
+    .options{display:grid;gap:12px}.opt{width:100%;text-align:left;padding:14px 16px;border:1px solid var(--border);background:#fafafa;border-radius:14px;cursor:pointer;font-size:16px;transition:.2s}.opt:hover{border-color:#c7d2fe;background:#f8fbff}.opt.correct{border-color:#86efac;background:#ecfdf5;color:#166534}.opt.wrong{border-color:#fca5a5;background:#fef2f2;color:#991b1b}.status{margin-top:14px;font-weight:700;min-height:24px}
+    .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}.btn{border:none;border-radius:12px;padding:12px 18px;font-weight:700;cursor:pointer;font-size:15px}.primary{background:var(--primary);color:#fff}.primary:hover{background:var(--primary2)}.ghost{background:#eef2ff;color:#1e3a8a}.ghost:hover{background:#e0e7ff}
+    .score{font-size:18px;font-weight:700}.footer{padding:8px 2px 24px;color:var(--muted);font-size:14px;text-align:center}
+    .hidden{display:none}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <h1>StudyBuddy Quiz</h1>
+      <p>A simple quiz app for a 7th grade school project. Answer the questions and see your score at the end.</p>
+      <div class="meta">
+        <div class="pill">Multiple Choice</div>
+        <div class="pill">Easy to Use</div>
+        <div class="pill">School Project</div>
+      </div>
+    </section>
+
+    <section class="card" id="quizCard">
+      <div class="qnum" id="qnum">Question 1 of 10</div>
+      <div class="question" id="question"></div>
+      <div class="options" id="options"></div>
+      <div class="status" id="status"></div>
+      <div class="actions">
+        <button class="btn primary" id="nextBtn">Next</button>
+        <button class="btn ghost" id="restartBtn">Restart</button>
+      </div>
+    </section>
+
+    <section class="card hidden" id="resultCard">
+      <h2 style="margin-top:0">Quiz Complete</h2>
+      <p class="score" id="scoreText"></p>
+      <p id="resultText"></p>
+      <div class="actions">
+        <button class="btn primary" id="playAgainBtn">Play Again</button>
+      </div>
+    </section>
+
+    <p class="footer">Tip: Save this file as <strong>index.html</strong> and upload it to GitHub Pages.</p>
+  </div>
+
+  <script>
+    const quiz = [
+      {q:'Which part of an app shows information to the user?', o:['Database','Interface','Cable','Battery'], a:1},
+      {q:'What does HTML mainly help create?', o:['Website structure','Video sound','Mouse pointer','Internet speed'], a:0},
+      {q:'Which is a good app idea for students?', o:['Homework tracker','Rocket fuel app','Car engine app','Weather satellite'], a:0},
+      {q:'What does JavaScript usually do in a web app?', o:['Adds behavior','Prints paper','Charges battery','Cleans screen'], a:0},
+      {q:'Which is a multiple-choice quiz?', o:['Choose one answer','Write a long essay','Draw a picture only','No questions'], a:0},
+      {q:'What should a good app be for school projects?', o:['Simple and useful','Very confusing','Only for experts','Hard to open'], a:0},
+      {q:'Which file name is best for GitHub Pages home page?', o:['main.txt','home.doc','index.html','page.java'], a:2},
+      {q:'A quiz app should have what?', o:['Questions and options','Only music','Only pictures','No buttons'], a:0},
+      {q:'What does responsive mean?', o:['Works on different screen sizes','Makes noise','Uses too much memory','Needs no internet'], a:0},
+      {q:'What is a good final step after making an app?', o:['Test it','Delete it','Hide it','Forget it'], a:0}
+    ];
+
+    let current = 0;
+    let score = 0;
+    let answered = false;
+
+    const questionEl = document.getElementById('question');
+    const optionsEl = document.getElementById('options');
+    const statusEl = document.getElementById('status');
+    const qnumEl = document.getElementById('qnum');
+    const nextBtn = document.getElementById('nextBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const resultCard = document.getElementById('resultCard');
+    const quizCard = document.getElementById('quizCard');
+    const scoreText = document.getElementById('scoreText');
+    const resultText = document.getElementById('resultText');
+    const playAgainBtn = document.getElementById('playAgainBtn');
+
+    function showQuestion() {
+      answered = false;
+      const item = quiz[current];
+      qnumEl.textContent = `Question ${current + 1} of ${quiz.length}`;
+      questionEl.textContent = item.q;
+      optionsEl.innerHTML = '';
+      statusEl.textContent = '';
+      item.o.forEach((opt, index) => {
+        const btn = document.createElement('button');
+        btn.className = 'opt';
+        btn.textContent = opt;
+        btn.onclick = () => choose(index);
+        optionsEl.appendChild(btn);
+      });
+      nextBtn.textContent = current === quiz.length - 1 ? 'Finish' : 'Next';
+    }
+
+    function choose(index) {
+      if (answered) return;
+      answered = true;
+      const correct = quiz[current].a;
+      const buttons = [...document.querySelectorAll('.opt')];
+      buttons.forEach((b, i) => {
+        b.disabled = true;
+        if (i === correct) b.classList.add('correct');
+        if (i === index && i !== correct) b.classList.add('wrong');
+      });
+      if (index === correct) {
+        score++;
+        statusEl.style.color = 'var(--good)';
+        statusEl.textContent = 'Correct!';
+      } else {
+        statusEl.style.color = 'var(--bad)';
+        statusEl.textContent = `Wrong. Correct answer: ${quiz[current].o[correct]}`;
+      }
+    }
+
+    function finishQuiz() {
+      quizCard.classList.add('hidden');
+      resultCard.classList.remove('hidden');
+      scoreText.textContent = `Your score: ${score} out of ${quiz.length}`;
+      const percent = Math.round((score / quiz.length) * 100);
+      resultText.textContent = percent >= 80 ? 'Excellent work!' : percent >= 50 ? 'Good job!' : 'Keep practicing!';
+    }
+
+    nextBtn.onclick = () => {
+      if (!answered && optionsEl.children.length) {
+        statusEl.style.color = 'var(--bad)';
+        statusEl.textContent = 'Please choose an answer first.';
+        return;
+      }
+      if (current < quiz.length - 1) {
+        current++;
+        showQuestion();
+      } else {
+        finishQuiz();
+      }
+    };
+
+    function restartQuiz() {
+      current = 0;
+      score = 0;
+      answered = false;
+      resultCard.classList.add('hidden');
+      quizCard.classList.remove('hidden');
+      showQuestion();
+    }
+
+    restartBtn.onclick = restartQuiz;
+    playAgainBtn.onclick = restartQuiz;
+
+    showQuestion();
+  </script>
+</body>
+</html>
